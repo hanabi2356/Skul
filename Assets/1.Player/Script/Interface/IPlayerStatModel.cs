@@ -49,8 +49,9 @@ public interface IPlayerStatModel
 	/// stat 업데이트 함수
 	/// </summary>
 	/// <param name="defaultStatData">기본 공통 stat</param>
-	/// <param name="currentSkulStatData">skul 별 개별 stat </param>
-	public void UpdateFinalStat(DefaultStatData defaultStatData, SkulStatData currentSkulStatData);
+	/// <param name="currentSkulStatData">DB에서 로드한 skul 별 개별 stat</param>
+	public void UpdateFinalStat(DefaultStatData defaultStatData, SkulStatDataDTO currentSkulStatData);
+
 	/// <summary>
 	/// 피격 시 호출할 함수
 	/// </summary>
@@ -60,7 +61,7 @@ public interface IPlayerStatModel
 	/// <summary>
 	/// 해당 skul에 statData를 로드 하는 함수
 	/// </summary>
-	/// <param name="currentSkulStatData">data를 로드할 skul data파일</param>
-	public void SetSkulStatData(SkulStatData currentSkulStatData);
+	/// <param name="currentSkulStatData">DB에서 로드한, 적용할 skul의 stat</param>
+	public void SetSkulStatData(SkulStatDataDTO currentSkulStatData);
 
 }
