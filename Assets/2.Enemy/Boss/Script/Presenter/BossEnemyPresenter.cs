@@ -14,6 +14,17 @@ public class BossEnemyPresenter : MonoBehaviour
 	private BossEnemyAnimController _animController;
 	private BossEnemySkillController _skillController;
 
+	/// <summary>
+	/// 의존성을 주입받고 스탯 적용 → FSM 시작 → 이벤트 구독 순으로 초기화한다
+	/// 데이터는 GameDataRepository가 이미 로드해 두었으므로 별도의 캐시 로드 호출(EnemyStatDataToCache) 없이 바로 조회한다
+	/// </summary>
+	/// <param name="statModel">보스 인스턴스의 스탯 모델 (HP, 최종 스탯 계산)</param>
+	/// <param name="view">보스 View (이동, 페이즈, 애니메이션 이벤트 리스너 보유)</param>
+	/// <param name="dataLoader">적 스탯 조회 창구 (SceneContext 공유)</param>
+	/// <param name="fsm">보스 상태 머신</param>
+	/// <param name="currencyModel">처치 시 골드 지급용 재화 모델</param>
+	/// <param name="animController">상태·스킬·페이즈에 따른 애니메이션 제어</param>
+	/// <param name="skillController">보스 스킬 선택·실행·취소 제어</param>
 	[Inject]
 	public void Initialized(IEnemyStatModel statModel,
 		IBossEnemyView view,
@@ -35,7 +46,6 @@ public class BossEnemyPresenter : MonoBehaviour
 			Debug.LogError("BossEnemyView가 주입되지 않았습니다.");
 			return;
 		}
-		_dataLoader.EnemyStatDataToCache();
 		var data = _dataLoader.Get(_enemyID);
 		if (data == null)
 		{
@@ -47,6 +57,10 @@ public class BossEnemyPresenter : MonoBehaviour
 		SubscribeEvent();
 		_isInitialized = true;
 	}
+	
+	/// <summary>
+	/// 매 프레임 플레이어 위치 전달, 상태 실행, Idle일 때 스킬 시도, 스킬 쿨타임 갱신, 애니메이션 갱신을 한다 (사망 시 중단)
+	/// </summary>
 	void Update()
 	{
 		if (!_isInitialized || _view == null) return;
@@ -65,11 +79,20 @@ public class BossEnemyPresenter : MonoBehaviour
 
 		_animController?.UpdateAnimation(_fsm.CurrentStateEnum, _skillController.CurrentSkillNumber, _view.CurrentPhase);
 	}
+
+	/// <summary>
+	/// 외부(플레이어 공격 등)에서 호출해 보스에게 피해를 준다
+	/// </summary>
+	/// <param name="damage">받을 피해량</param>
 	public void ApplyDamage(int damage)
 	{
 		if (!_isInitialized || _statModel.IsDead) return;
 		_statModel.TakeDamage(damage);
 	}
+
+	/// <summary>
+	/// HP 변경 이벤트와 애니메이션 공격 이벤트(타격/종료)를 구독한다
+	/// </summary>
 	private void SubscribeEvent()
 	{
 		_statModel.OnHPChanged += OnHPChanged;
@@ -83,6 +106,11 @@ public class BossEnemyPresenter : MonoBehaviour
 			Debug.LogWarning("BossEnemyAnimEventListener가 없습니다. 공격 애니 이벤트를 연결하세요.", this);
 		}
 	}
+
+	/// <summary>
+	/// HP 변화에 따라 사망, 2페이즈 전환(HP 50% 이하), 피격 상태 전환을 처리한다
+	/// </summary>
+	/// <param name="currentHP">변경된 현재 HP</param>
 	private void OnHPChanged(int currentHP)
 	{
 		if (currentHP <= 0)
@@ -115,6 +143,10 @@ public class BossEnemyPresenter : MonoBehaviour
 			_fsm.ChangeState(_fsm.HitState, EBossEnemyState.Hit);
 		}
 	}
+
+	/// <summary>
+	/// 비활성화 시 구독한 HP·애니메이션 이벤트를 해제한다
+	/// </summary>
 	private void OnDisable()
 	{
 		if (!_isInitialized) return;
