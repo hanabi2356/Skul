@@ -84,7 +84,7 @@ public class GameDataRepository
 	{
 		using (SqliteCommand command = connection.CreateCommand())
 		{
-			command.CommandText = $"SELECT * FROM \"{EnemyStatTableName};";
+			command.CommandText = $"SELECT * FROM \"{EnemyStatTableName}\";";
 
 			using (SqliteDataReader reader = command.ExecuteReader())
 			{
