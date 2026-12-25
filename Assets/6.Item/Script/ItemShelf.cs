@@ -9,7 +9,7 @@ public class ItemShelf : MonoBehaviour, IInteractable
 	private ItemData _itemData;
 	private ItemDataDTO _itemInfo;
 	private GameObject _spawnedItem;
-	[SerializeField]private bool _isInteractable = false;
+	private bool _isInteractable = false;
 	public ItemData ItemData => _itemData;
 	public bool IsInteractable => _isInteractable;
 
