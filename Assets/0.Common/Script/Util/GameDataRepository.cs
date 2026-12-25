@@ -14,9 +14,11 @@ public class GameDataRepository
 	private const string DbFileName = "GameData.db";
 	private const string EnemyStatTableName = "EnemyStatData";
 	private const string SkulStatTableName = "SkulStatData";
+	private const string ItemTableName = "ItemsData";
 
 	private readonly Dictionary<string, EnemyStatDataDTO> _enemyStats = new Dictionary<string, EnemyStatDataDTO>();
 	private readonly Dictionary<string, SkulStatDataDTO> _skulStats = new Dictionary<string, SkulStatDataDTO>();
+	private readonly Dictionary<string, ItemDataDTO> _items = new Dictionary<string, ItemDataDTO>();
 
 	private static string DbPath = Path.Combine(Application.streamingAssetsPath, DbFileName);
 
@@ -60,6 +62,20 @@ public class GameDataRepository
 		return null;
 	}
 	/// <summary>
+	/// 아이템 ID로 캐시된 아이템 데이터를 조회한다. 없으면 에러 로그를 남기고 null을 반환한다
+	/// </summary>
+	/// <param name="itemId">조회할 아이템 ID (시트 ItemsData의 itemID 값을 문자열로 변환한 것, 예: "1")</param>
+	/// <returns>해당 아이템의 DTO, 없으면 null</returns>
+	public ItemDataDTO GetItemData(string itemId)
+	{
+		if(string.IsNullOrEmpty(itemId) == false && _items.TryGetValue(itemId, out ItemDataDTO data))
+		{
+			return data;
+		}
+		Debug.LogError($"[GameDataRepository] ItemId: {itemId} 데이터가 존재하지 않습니다");
+		return null;
+	}
+	/// <summary>
 	/// DB 연결을 한 번 열고 모든 테이블을 차례로 읽어 캐시에 올린다
 	/// DB 파일이 없거나 읽기 중 오류가 나면 에러 로그만 남기고 게임은 게속 진행된다 (조회 시 null 반환)
 	/// 테이블이 늘어나면 using 블록 안에 LoadXXX(connection) 호출을 한 줄씩 추가한다
@@ -81,9 +97,10 @@ public class GameDataRepository
 				connection.Open();
 				LoadEnemyStats(connection);
 				LoadSkulStats(connection);
+				LoadItemData(connection);
 			}
 
-			Debug.Log($"[GameDataRepository] 로드 완료 - EnemyStat{_enemyStats.Count}건, SkulStat{_skulStats.Count}");
+			Debug.Log($"[GameDataRepository] 로드 완료 - EnemyStat{_enemyStats.Count}건, SkulStat{_skulStats.Count}건, ItemData{_items.Count}건");
 		}
 		catch(Exception e)
 		{
@@ -169,4 +186,35 @@ public class GameDataRepository
 			}
 		}
 	}
+
+	/// <summary>
+	/// ItemData 테이블의 모든 행을 읽어 ItemDataDTO로 변환한 뒤 아이템 ID를 키로 캐싱한다
+	/// DB의 int ID는 ItemData 에셋의 ItemID(string)와 비교할 수 있도록 문자열로 저장한다
+	/// </summary>
+	/// <param name="connection">LoadAll에서 열어 둔 읽기 전용 SQLite 연결</param>
+	private void LoadItemData(SqliteConnection connection)
+	{
+		using (SqliteCommand command = connection.CreateCommand())
+		{
+			command.CommandText = $"SELECT * FROM \"{ItemTableName}\";";
+
+			using (SqliteDataReader reader = command.ExecuteReader())
+			{
+				while (reader.Read())
+				{
+					ItemDataDTO data = new ItemDataDTO
+					{
+						ItemID = reader.GetInt32(reader.GetOrdinal("itemID")).ToString(),
+						ItemName = reader.GetString(reader.GetOrdinal("itemName")),
+						ItemRarity = reader.GetString(reader.GetOrdinal("itemRarity")),
+						ItemPrice = reader.GetInt32(reader.GetOrdinal("itemPrice"))
+					};
+
+					_items[data.ItemID] = data;
+				}
+				
+			}
+		}
+	}
+	
 }
