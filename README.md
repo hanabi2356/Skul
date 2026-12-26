@@ -85,23 +85,9 @@
 - 데이터 흐름
   - Google Spread Sheet => Apps Script로 탭 목록 조회 => 탭별 CSV 다운로드 => 검증 및 타입 변환 => GameData.db 생성 => 게임 시작 시 로드 및 캐싱
   - CSV는 시트 데이터를 내려받는 중간 형식으로만 사용하며 프로젝트에 파일로 저장하지 않는다.
-- 사용 방법
-  1. Spread Sheet에서 수치를 수정한다.
-  2. Unity 메뉴의 Tools > Build GameData에서 Web App URL과 Spreadsheet ID를 확인하고 Build GameData를 실행한다.
-  3. 갱신된 StreamingAssets/GameData.db를 저장소에 올린다.
-- 시트 작성 규칙
-  - 탭 이름이 테이블 이름이 되며, `_`로 시작하는 탭은 제외된다.
-  - 첫 번째 행은 `이름:타입` 형식으로 작성한다. (예: `maxHP:int`, 지원 타입: int, float, string)
-  - 첫 번째 컬럼은 ID(Primary Key)이며 비어 있거나 중복될 수 없다.
-- 데이터 무결성
-  - 헤더 형식, 타입, 빈 값, ID 중복을 검사하고 오류가 난 탭과 위치를 표시한다.
-  - 오류가 하나라도 있으면 DB를 갱신하지 않는다. DB는 임시 파일에 트랜잭션으로 작성하고 성공했을 때만 교체하여 기존 데이터를 보호한다.
 - 런타임 로드
   - GameDataRepository가 DB를 읽기 전용으로 한 번 열어 EnemyStatData, SkulStatData, ItemsData를 Dictionary에 캐싱하고, 이후에는 DB에 접근하지 않는다.
   - Zenject의 ProjectContext에 등록하여 Player, Enemy, Item이 같은 저장소를 주입받아 사용한다.
-- 한계
-  - 시트 수정 후 Build GameData를 실행해야 게임에 반영된다.
-  - 새로운 테이블이나 컬럼을 게임에서 사용하려면 DTO와 로드 코드도 추가해야 한다.
 
 # 수정사항 or 버그<br>
 - TraceCamera 이동시 Player에 잔상이 생기는 현상 수정하기<br>
