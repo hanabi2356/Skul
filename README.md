@@ -20,7 +20,7 @@
 **InputSystem**<br>
 - PlayerInput을 GlobalInputManager라는 빈 오브젝트에 넣어 관심사를 분리<br>
 
-**DataManagement**<br>
+**DataManagement(이전 방식)**<br>
 - Data파일은 csv파일을 파싱하여 관리<br>
 - EditorUtility.SetDirty를 사용하여 물리적 디스크에 저장<br>
 - AssetDatabase를 사용하여 에셋을 코드를 사용하여 자동 생성<br>
@@ -78,9 +78,30 @@
   - 생성 및 메모리 할당 비용 절감: 초기화 시점에 필요한 만큼의 객체를 미리 생성해 두고 재활용하여 런타임 시점의 메모리 할당 오버헤드를 제거
 
 **Spread Sheet To Sqlite DB**
-- 기존에 사용하던 csv 파일을 json으로 파싱하는 형태 대신 Spread Sheet를 DB에 임포트 하고 로드 하는 방식을 사용한 이유.
-  -  csv를 사용하다 보면 수정을 해야 할 때에는 프로젝트 폴더에서 csv 파일을 열어서 수정을 하고 서버 혹은 github에 올려야 모든 팀원이 확인이 가능하지만 Spread Sheet를 사용하면 언제 어디서든 권한만 있다면 수치를 확인 및 수정을 할 수 있게 됨으로 접근성이 낮아지고 수정 후에도 저장소에 올리지 않고 저장만 헤도 다른 사람들에게도 공유가 가능해진다.
-  - json을 사용하다 보니 만약 이 상태로 수치를 담은 데이터 테이블을 늘어 났을 때 json이 여러 개로 늘어난 다면 관리가 어려워질 뿐만 아니라 만약 밸런스를 패치할 때 csv 파일을 변경 하더라도 json에 임포트 하지 않으면 누락될 수 있기 때문에 json 대신 Sqlite를 이용하여 데이터 테이블을 한번에 로드하는 방식을 사용하면 누락되는 파일이 없어짐으로 데이터 관리가 용이해진다. 
+- 도입 이유
+  - 기존에는 스탯·아이템 데이터를 CSV로 관리하고 데이터 종류별 임포터로 ScriptableObject를 생성했으며, 적 스탯은 이를 다시 JSON으로 추출해 사용했다.
+  - CSV는 수정할 때마다 프로젝트 파일을 열고 저장소에 올려야 팀원이 확인할 수 있었다. Spread Sheet는 권한만 있다면 어디서든 수치를 확인 및 수정할 수 있어 접근성이 높고, 변경 내용이 팀원에게 바로 공유된다.
+  - 데이터 종류마다 임포트를 따로 실행해야 해서 일부 데이터의 갱신이 누락될 수 있었다. 현재는 버튼 한 번으로 모든 탭을 하나의 DB 파일로 만들어 누락 가능성을 줄였다.
+- 데이터 흐름
+  - Google Spread Sheet => Apps Script로 탭 목록 조회 => 탭별 CSV 다운로드 => 검증 및 타입 변환 => GameData.db 생성 => 게임 시작 시 로드 및 캐싱
+  - CSV는 시트 데이터를 내려받는 중간 형식으로만 사용하며 프로젝트에 파일로 저장하지 않는다.
+- 사용 방법
+  1. Spread Sheet에서 수치를 수정한다.
+  2. Unity 메뉴의 Tools > Build GameData에서 Web App URL과 Spreadsheet ID를 확인하고 Build GameData를 실행한다.
+  3. 갱신된 StreamingAssets/GameData.db를 저장소에 올린다.
+- 시트 작성 규칙
+  - 탭 이름이 테이블 이름이 되며, `_`로 시작하는 탭은 제외된다.
+  - 첫 번째 행은 `이름:타입` 형식으로 작성한다. (예: `maxHP:int`, 지원 타입: int, float, string)
+  - 첫 번째 컬럼은 ID(Primary Key)이며 비어 있거나 중복될 수 없다.
+- 데이터 무결성
+  - 헤더 형식, 타입, 빈 값, ID 중복을 검사하고 오류가 난 탭과 위치를 표시한다.
+  - 오류가 하나라도 있으면 DB를 갱신하지 않는다. DB는 임시 파일에 트랜잭션으로 작성하고 성공했을 때만 교체하여 기존 데이터를 보호한다.
+- 런타임 로드
+  - GameDataRepository가 DB를 읽기 전용으로 한 번 열어 EnemyStatData, SkulStatData, ItemsData를 Dictionary에 캐싱하고, 이후에는 DB에 접근하지 않는다.
+  - Zenject의 ProjectContext에 등록하여 Player, Enemy, Item이 같은 저장소를 주입받아 사용한다.
+- 한계
+  - 시트 수정 후 Build GameData를 실행해야 게임에 반영된다.
+  - 새로운 테이블이나 컬럼을 게임에서 사용하려면 DTO와 로드 코드도 추가해야 한다.
 
 # 수정사항 or 버그<br>
 - TraceCamera 이동시 Player에 잔상이 생기는 현상 수정하기<br>
@@ -117,7 +138,7 @@
 - 실제 빌드 시 맵을 랜덤으로 불러 올 수 있는 맵 로더 로직<br>
     1. 실제 맵 구성도 (일반 맵 => 일반 맵 => 상점 => 중간 보스 => 일반 맵 => 스테이지 최종 보스)<br>
 - QA용 Cheat/Debug Tool(맵 즉시 클리어, 스테이지 강제 이동, 재화 강제 추가...)<br>
-- 현재 데이터를 관리하는 CSV 파일을 Google 시트로 옮긴 후 로드하는 코드 추가
+~~- 현재 데이터를 관리하는 CSV 파일을 Google 시트로 옮긴 후 로드하는 코드 추가~~
 
 # Class Diagram
 - [https://lucid.app/lucidchart/48678b1b-6ea4-42b7-8a84-4a580e97bc66/edit?viewport_loc=-1773%2C-916%2C2690%2C1357%2C8Fl9sWhwAIUX&invitationId=inv_3435e6d8-a0d4-40ea-a246-153f193e9eb5]
@@ -134,4 +155,6 @@ ppt에 프로젝트별 목록 추가<br>
 # 사용된 외부 툴 및 Unity Package
 - zenject
 - Addressables
-- Sqlite
+- Microsoft.Data.Sqlite 8.0.34
+- NuGetForUnity
+- Google Apps Script
