@@ -77,12 +77,17 @@
   - GC 오버헤드 최적화: 객체를 파괴하는 대신 풀에 반환하여 재사용 함으로써 GC 호출 빈도를 크게 감소
   - 생성 및 메모리 할당 비용 절감: 초기화 시점에 필요한 만큼의 객체를 미리 생성해 두고 재활용하여 런타임 시점의 메모리 할당 오버헤드를 제거
 
+**Spread Sheet To Sqlite DB**
+- 기존에 사용하던 csv 파일을 json으로 파싱하는 형태 대신 Spread Sheet를 DB에 임포트 하고 로드 하는 방식을 사용한 이유.
+  -  csv를 사용하다 보면 수정을 해야 할 때에는 프로젝트 폴더에서 csv 파일을 열어서 수정을 하고 서버 혹은 github에 올려야 모든 팀원이 확인이 가능하지만 Spread Sheet를 사용하면 언제 어디서든 권한만 있다면 수치를 확인 및 수정을 할 수 있게 됨으로 접근성이 낮아지고 수정 후에도 저장소에 올리지 않고 저장만 헤도 다른 사람들에게도 공유가 가능해진다.
+  - json을 사용하다 보니 만약 이 상태로 수치를 담은 데이터 테이블을 늘어 났을 때 json이 여러 개로 늘어난 다면 관리가 어려워질 뿐만 아니라 만약 밸런스를 패치할 때 csv 파일을 변경 하더라도 json에 임포트 하지 않으면 누락될 수 있기 때문에 json 대신 Sqlite를 이용하여 데이터 테이블을 한번에 로드하는 방식을 사용하면 누락되는 파일이 없어짐으로 데이터 관리가 용이해진다. 
+
 # 수정사항 or 버그<br>
 - TraceCamera 이동시 Player에 잔상이 생기는 현상 수정하기<br>
 - 점프 후 OneWayPlatform에 걸쳤을 때 겹쳐져서 안내려 오는 현상<br>
   <img width="722" height="405" alt="image" src="https://github.com/user-attachments/assets/bab5a854-db86-44db-a74b-160302eff513" />
 - 특정 상황에서 AttackState로 고정되는 버그(원인은 아직 모름)<br>
-- StoreScene에서 아이템 Reroll을 하면 HUD에 Item의 Price가 나오지 않는 현상
+
 - StoreScene에서 플레이어가 움직일 때 인풋이 들어가도 Move에 대한 값이 변경되지 않는 현상
 
 
@@ -93,7 +98,8 @@
 - GazeVector의 x가 -1일 때 DownArrow를 누르면 GazeVector의 x가 +1로 변경됨<br>
   - 해결한 방법: GazeVector를 MoveInput의 x값이 0이상일 때만 수정하도록 변경
 - **런타임 중 혹은 플레이 종료 시 Presenter Object가 파괴되는 버그<br>**
-  
+- StoreScene에서 아이템 Reroll을 하면 HUD에 Item의 Price가 나오지 않는 현상
+- 
 # 해야 할 일<br>
 **진행중:보스 제작<br>**
 
