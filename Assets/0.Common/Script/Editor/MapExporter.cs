@@ -41,6 +41,8 @@ public class MapExporter : EditorWindow
         GUILayout.Label("Map Exporter", EditorStyles.boldLabel);
         exportMap = EditorGUILayout.ObjectField("추출할 Map Prefab", exportMap, typeof(GameObject), false) as GameObject;
 
+		EditorGUILayout.Space();
+
         GUILayout.Label("Map Object Setting", EditorStyles.boldLabel);
         _doorMaxCount = EditorGUILayout.IntField("문의 최대 개수", _doorMaxCount);
         if(GUILayout.Button("export"))
@@ -67,6 +69,7 @@ public class MapExporter : EditorWindow
         int doorCount = 0;
         int spawnPosCount = 0;
 		int enemyCount = 0;
+		int playerCount = 0;
 
         for (int i = 0; i < tilemap.Length; i++)
         {
@@ -81,11 +84,22 @@ public class MapExporter : EditorWindow
                     totalTileCount++;
 
                     if(tile.name== "DoorPosition")
+					{
                         doorCount++;
+					}
                     if(tile.name == "SpawnPosition")
+					{ 
                         spawnPosCount++;
+					}
 					if(tile.name == "EnemyPosition")
+					{
 						enemyCount++;
+					}
+					if (tile.name == "SpawnPosition")
+					{
+						playerCount++;
+					}
+
 
                     TileData data = new TileData();
 
@@ -109,6 +123,11 @@ public class MapExporter : EditorWindow
             EditorUtility.DisplayDialog("맵 추출 실패", "사유: Tile 배치 안함", "확인");
             return;
         }
+
+		if(playerCount < 1)
+		{
+			EditorUtility.DisplayDialog("맵 추출 실패", "사유: player SpawnPosition 배치 안함", "확인");
+		}
 
         //문이 최대 개수 이하 0개 이상 배치 되어있는지 검사
         if(doorCount > _doorMaxCount)
