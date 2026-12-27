@@ -2058,9 +2058,26 @@ CompositeCollider2D:
   m_GeometryType: 0
   m_GenerationType: 0
   m_EdgeRadius: 0
-  m_ColliderPaths: []
+  m_ColliderPaths:
+  - m_Collider: {fileID: 1044287939621222271}
+    m_ColliderPaths:
+    - - X: 170000000
+        Y: -40000000
+      - X: -50000000
+        Y: -40000000
+      - X: -50000000
+        Y: -48750000
+      - X: -47812500
+        Y: -50000000
+      - X: 170000000
+        Y: -50000000
   m_CompositePaths:
-    m_Paths: []
+    m_Paths:
+    - - {x: 16.999971, y: -5}
+      - {x: 16.999971, y: -4}
+      - {x: -5, y: -4.000029}
+      - {x: -4.9999866, y: -4.8750076}
+      - {x: -4.7812433, y: -5}
   m_VertexDistance: 0.0005
   m_OffsetDistance: 0.00005
   m_UseDelaunayMesh: 0
@@ -2124,7 +2141,7 @@ TilemapCollider2D:
     m_Bits: 4294967295
   m_IsTrigger: 0
   m_UsedByEffector: 0
-  m_CompositeOperation: 0
+  m_CompositeOperation: 1
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0}
   m_MaximumTileChangeCount: 1000
@@ -2138,6 +2155,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1149736774}
     m_Modifications:
+    - target: {fileID: -3443616151987189373, guid: c482d7156cc357b40b0fd5b0ab139bc5, type: 3}
+      propertyPath: _isInteractable
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 368235664365860529, guid: c482d7156cc357b40b0fd5b0ab139bc5, type: 3}
       propertyPath: m_LocalPosition.x
       value: 2.6847699
