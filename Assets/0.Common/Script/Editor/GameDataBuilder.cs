@@ -353,7 +353,12 @@ public static class CsvParser
 /// </summary>
 public static class TableParser
 {
-	private static readonly Regex IdentifierRegex = new Regex(@"^[A-Za-z_][A-Za-z0-9_]*$");
+	//문자열이 특정 규칙(정규식)에 맞는지 검사하는 .NET 클래스이고, new에 넣은 값이 그 규칙이다
+	//@"^[A-Za-z_][A-Za-z0-9_]*$"
+	//@: 정규식이 아니라 C# 문법. \를 이스케이프로 처리하지 않음. 이 패턴에는 \가 없어 없어도 되지만, 정규식에는 관례적으로 붙임
+	//^: 문자열 시작 / [A-Za-z_]: 첫 글자 (영문 대소문자나 _ 중 하나) / [A-Za-z0-9_]: 이후 글자 (영문, 숫자, _ 중 하나)
+	//*: 바로 앞의 것을 0번 이상 반복 / $: 문자열의 끝
+	private static readonly Regex IdentifierRegex = new Regex(@"^[A-Za-z_][A-Za-z0-9_]*$"); 
 
 	private static readonly Dictionary<string, ColumnType> TypeMap = new Dictionary<string, ColumnType>(StringComparer.OrdinalIgnoreCase)
 	{
@@ -361,6 +366,7 @@ public static class TableParser
 		{"float", ColumnType.Float},
 		{"string", ColumnType.String},
 	};
+
 	/// <summary>
 	/// 탭 하나를 검증·변환한다. 오류는 errors에 추가하고, 오류가 하나라고 있으면 null을 반환
 	/// 완전히 빈 행은 건너뛴다. 행 번호는 시트 기준(헤더 = 1행)으로 표시
@@ -600,6 +606,7 @@ public class SqliteGameDataWriter : IGameDataWriter
 	/// <param name="table"></param>
 	private static void CreateTable(SqliteConnection connection, SqliteTransaction transaction, TableData table)
 	{
+		//string.Join: 배열이나 컬렉션의 요소를 구분자로 연결할 때 사용하는 메서드
 		string columns = string.Join(", ", table.Columns.Select(c => $"\"{c.Name}\" {ToSqlType(c.Type)}"));
 		string primaryKey = table.Columns[0].Name;
 
@@ -657,7 +664,7 @@ public class SqliteGameDataWriter : IGameDataWriter
 	}
 
 	/// <summary>
-	/// 컬럼 타입을 파라미터 바인딩용 SqliteTyype으로 바꾼다
+	/// 컬럼 타입을 파라미터 바인딩용 SqliteType으로 바꾼다
 	/// </summary>
 	/// <param name="type"></param>
 	/// <returns></returns>
