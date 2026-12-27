@@ -54,7 +54,7 @@ public class ColumnSchema
 }
 
 /// <summary>
-/// 검증을 통솨해 DB에 저장할 준비가 된 탭 하나 (테이블 이름 = 앱 이름)
+/// 검증을 통과해 DB에 저장할 준비가 된 탭 하나 (테이블 이름 = 앱 이름)
 /// </summary>
 public class TableData
 {
@@ -71,9 +71,9 @@ public class GameDataBuilder : EditorWindow
 {
 	private const string PrefsKeyWebappUrl = "GameDataBuilder.WebAppUrl";
 	private const string PrefsKeySheetId = "GameDataBuilder.SheetId";
-	private const string DefaultSheetId = "1zoj2jPcNy26ApGYGjolbxgeDdzjn2NKs8lL_G9oA8cs";
-	private const string ExcludeTapPrefix = "_";
-	private const string DbFileName = "GameData.db";
+	private const string DefaultSheetId = "1zoj2jPcNy26ApGYGjolbxgeDdzjn2NKs8lL_G9oA8cs"; //spread sheet의 url (gid 부분은 제외)
+	private const string ExcludeTapPrefix = "_"; //제외할 접두사
+	private const string DbFileName = "GameData.db"; //생성할 DB 파일 이름
 	private const int MaxErrorsInDialog = 10;
 
 	private string _webAppUrl;
@@ -92,7 +92,9 @@ public class GameDataBuilder : EditorWindow
 	/// </summary>
 	private void OnEnable()
 	{
+		//key: "GameDataBuilder.WebAppUrl", value: empty
 		_webAppUrl = EditorPrefs.GetString(PrefsKeyWebappUrl, string.Empty);
+		//key: "GameDataBuilder.SheetId", value: "1zoj2jPcNy26ApGYGjolbxgeDdzjn2NKs8lL_G9oA8cs"
 		_sheetId = EditorPrefs.GetString(PrefsKeySheetId, DefaultSheetId);
 	}
 
@@ -104,27 +106,31 @@ public class GameDataBuilder : EditorWindow
 		EditorGUILayout.LabelField("Google Sheet -> SQLite", EditorStyles.boldLabel);
 
 		EditorGUI.BeginChangeCheck();
-		_webAppUrl = EditorGUILayout.TextField("Wep App URL", _webAppUrl);
-		_sheetId = EditorGUILayout.TextField("Spreadsheet ID", _sheetId);
+		_webAppUrl = EditorGUILayout.TextField("Wep App URL", _webAppUrl); //Apps Script(Web App URL)
+		_sheetId = EditorGUILayout.TextField("Spreadsheet ID", _sheetId); //Spread Sheet 고유 URL
 		if(EditorGUI.EndChangeCheck())
 		{
 			EditorPrefs.SetString(PrefsKeyWebappUrl, _webAppUrl.Trim());
 			EditorPrefs.SetString(PrefsKeySheetId, _sheetId.Trim());
 		}
 
-		EditorGUILayout.Space();
-		EditorGUILayout.LabelField("출력 경로", DbPath);
+		EditorGUILayout.Space(); //이전 UI 컨트롤과 다음 UI 컨트롤 사이에 빈 여백(간격)을 추가하는 메서드
+		EditorGUILayout.LabelField("출력 경로", DbPath); //.db 파일 저장 경로
 		EditorGUILayout.HelpBox($"'{ExcludeTapPrefix}'로 시작하는 탭은 제외됩니다", MessageType.Info);
 
+		//string.IsNullOrWhiteSpace: 문자열이 null이거나, 빈 문자열("")이거나, 공백 문자(스페이스, 탭 \t, 줄바꿈 \n 등)로만 이루어져 있는지 한 번에 검사하는 정적 메서드
 		bool canBuild = string.IsNullOrWhiteSpace(_webAppUrl) == false && string.IsNullOrWhiteSpace(_sheetId) == false;
 
-		using (new EditorGUI.DisabledScope(canBuild == false))
+		//EditorGUI.DisabledScope: OnGui 블록 안에서 특저 UI 컨트롤들을 비활성화(회색 처리 및 클릭/수정 불가)할 때 사용하는 IDisposable 기반의 범위(Scope) 클래스
+		//using을 사용한 이유: try-finally를 압축해서 코드를 줄여주고 using문 탈출 시 자동으로 Dispose를 호출하기 위해 사용. 중간에 예외가 발생해도 정리가 보장된다
+		using (new EditorGUI.DisabledScope(canBuild == false)) 
 		{
 			if(GUILayout.Button("Build GameData", GUILayout.Height(30)))
 			{
 				Build();
 			}
 		}
+
 
 
 	}
@@ -140,7 +146,7 @@ public class GameDataBuilder : EditorWindow
 
 		try
 		{
-			EditorUtility.DisplayProgressBar("GameData Builder", "탭 목록 가져오는 중...", 0.0f);
+			EditorUtility.DisplayProgressBar("GameData Builder", "탭 목록 가져오는 중...", 0.0f); //Hot Reload 시 나오는 Progress Bar
 			List<SheetInfoDTO> sheets = SheetFetcher.FetchSheetList(_webAppUrl.Trim()).Where(s => !s.name.StartsWith(ExcludeTapPrefix)).ToList();
 
 			if (sheets.Count == 0)
@@ -203,12 +209,19 @@ public class GameDataBuilder : EditorWindow
 }
 #endregion
 
+//static class 및 function을 사용하는 이유는 입력을 매개변수로만 받아처리하므로 객체를 만들 이유가 없기때문이다
+//이점은 new 없이 바로 calssName.function으로 바로 호출가능해짐
+//단점은 static 클래스는 인터페이스로 교체할 수 없어서 호출하는 클래스에 직접 묶인다. 그래서 지금 구현한 기능 까지만 사용가능하고 확장을 하기 위해서는 별도로 인터페이스로 분리 해야한다.
+
 #region 가져오기
 /// <summary>
 /// 웹앱에서 탭 목록을, 구글 시트에서 탭별 CSV를 받아오는 역할
 /// </summary>
 public static class SheetFetcher
 {
+	/// <summary>
+	/// HttpClient: HTTP 요청을 보내고 응답을 받는 표준 클래스
+	/// </summary>
 	private static readonly HttpClient Client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
 
 	/// <summary>
@@ -217,7 +230,7 @@ public static class SheetFetcher
 	/// <param name="webAppUrl">Apps Script URL</param>
 	public static List<SheetInfoDTO> FetchSheetList(string webAppUrl)
 	{
-		string json = Get(webAppUrl);
+		string json = Get(webAppUrl); 
 		SheetListDTO dto = JsonUtility.FromJson<SheetListDTO>(json);
 		if(dto==null || dto.sheets == null)
 		{
@@ -247,13 +260,20 @@ public static class SheetFetcher
 	/// <returns></returns>
 	public static string Get(string url)
 	{
+		//HttpResponseMessage: 서버가 보낸 HTTP 응답 전체를 담는 .NET 클래스
+		//HttpClient.GetAsync(url)은 매개변수에 넣은 url로 HTTP GET 요청을 비동기적으로 보내고 응답 메타데이터와 본문을 담은 Task<HttpResponseMessage>를 반환하는 매서드
 		HttpResponseMessage response=Task.Run(() => Client.GetAsync(url)).GetAwaiter().GetResult();
 		if(response.IsSuccessStatusCode==false)
 		{
 			throw new Exception($"요청 실패 ({(int)response.StatusCode}): {url}");
 		}
 		string body = Task.Run(()=> response.Content.ReadAsStringAsync()).GetAwaiter().GetResult();
-		return body.TrimStart('\uFEFF'); ;
+
+		//uFEFF: BOM(Byte Order Mark)
+		//BOM은 텍스트 맨 앞에 붙어 인토딩을 알려 주는 보이지 않는 문자이다. 유니코드 번호가 U+FEFF라서 C#에서는 '\uFEFF'로 쓴다
+		//TrimStart(문자)는 문자열 앞쪽에서만 해당 문자를 제거한다.
+		//사용한 코드에서는 BOM이 없으면 내용이 그대로 반환되므로 항상 호출해도 안전하다
+		return body.TrimStart('\uFEFF'); 
 	}
 }
 #endregion
@@ -268,8 +288,8 @@ public static class CsvParser
 	{
 		var rows = new List<List<string>>();
 		var row = new List<string>();
-		var field = new StringBuilder();
-		bool inQuotes = false;
+		var field = new StringBuilder(); //StringBuilder: 문자열을 매번 새로 만들지 않고 내부 버퍼에서 직접 수정·이어붙일 수 있도록 만든 가변 문자열 클래스
+		bool inQuotes = false; //현재 위치가 따움표 안인지 알기위한 bool 값
 
 		for (int i = 0; i < text.Length; i++)
 		{
@@ -279,8 +299,8 @@ public static class CsvParser
 			{
 				if (c == '"')
 				{
-					bool isEscaoeQuote = i + 1 < text.Length && text[i + 1] == '"';
-					if (isEscaoeQuote)
+					bool isEscapeQuote = i + 1 < text.Length && text[i + 1] == '"';
+					if (isEscapeQuote)
 					{
 						field.Append('"');
 						i++;
