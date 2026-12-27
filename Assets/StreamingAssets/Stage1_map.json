@@ -1363,12 +1363,6 @@
             "tileMapName": "ObjectTile"
         },
         {
-            "x": -11,
-            "y": -2,
-            "tileName": "SpawnPosition",
-            "tileMapName": "ObjectTile"
-        },
-        {
             "x": 13,
             "y": 0,
             "tileName": "EnemyPosition",
@@ -1427,6 +1421,12 @@
             "y": 12,
             "tileName": "DoorPosition",
             "tileMapName": "ObjectTile"
+        },
+        {
+            "x": -12,
+            "y": -2,
+            "tileName": "SpawnPosition",
+            "tileMapName": "SpawnMarker"
         }
     ]
 }
